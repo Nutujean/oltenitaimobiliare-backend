@@ -37,6 +37,11 @@ import anunturileMeleRoute from "./routes/anunturileMele.js";
 dotenv.config();
 const app = express();
 app.set("trust proxy", 1);
+app.disable("x-powered-by");
+app.use((_req, res, next) => {
+  res.set("X-Content-Type-Options", "nosniff");
+  next();
+});
 
 const VIEW_SMS_THRESHOLDS = [100, 250, 500, 1000];
 

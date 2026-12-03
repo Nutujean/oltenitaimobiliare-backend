@@ -4,6 +4,7 @@ import Listing from "../models/Listing.js";
 import User from "../models/User.js";
 import { protect } from "../middleware/authMiddleware.js";
 import upload from "../middleware/upload.js";
+import { readListingSearch } from "../utils/listingSearch.js";
 import { sendEmail } from "../utils/sendEmail.js";
 
 const router = express.Router();
@@ -24,12 +25,11 @@ const normalizePhone = (value = "") => {
 ======================================================= */
 router.get("/", async (req, res) => {
   try {
-    const sortParam = req.query.sort || "newest";
-    const category = (req.query.category || "").trim();
-    const location = (req.query.location || "").trim();
-    const intent = (req.query.intent || "").trim();
-    const q = (req.query.q || "").trim();
-    const section = (req.query.section || "").trim();
+    const search = readListingSearch(req.query);
+    if (!search) {
+      return res.status(400).json({ error: "Filtrele trebuie să fie texte de cel mult 200 de caractere." });
+    }
+    const { sortParam, category, location, intent, section, searchText } = search;
 
     let sortQuery = {
       status: 1,
@@ -88,12 +88,12 @@ router.get("/", async (req, res) => {
     if (location) and.push({ location });
     if (intent) and.push({ intent });
 
-    if (q) {
+    if (searchText) {
       and.push({
         $or: [
-          { title: { $regex: q, $options: "i" } },
-          { description: { $regex: q, $options: "i" } },
-          { location: { $regex: q, $options: "i" } },
+          { title: { $regex: searchText, $options: "i" } },
+          { description: { $regex: searchText, $options: "i" } },
+          { location: { $regex: searchText, $options: "i" } },
         ],
       });
     }
